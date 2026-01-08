@@ -2,20 +2,20 @@ import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getRates } from '../../store/slices/ratesSlice';
 import { translations } from '../../utils/translations';
+import { formatNumber } from '../../utils/format';
+import { getPriceInTry } from '../../utils/finance';
+import { MAJOR_CURRENCIES, TRADING_SPREAD } from '../../constants/config';
 
 const RatesList = () => {
     const dispatch = useDispatch();
     const stateRates = useSelector((state) => state.rates);
     const { rates, loading, lastUpdated } = stateRates;
     const { lang } = useSelector((state) => state.ui);
-    const t = translations[lang];
+    const t = translations[lang] || translations.tr;
 
     useEffect(() => {
         dispatch(getRates());
     }, [dispatch]);
-
-    const majorCurrencies = ['USD', 'EUR', 'GBP', 'CHF', 'JPY', 'CAD', 'AUD', 'CNY', 'RUB'];
-    const spread = 0.02;
 
     return (
         <div className="glass" style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
@@ -39,15 +39,15 @@ const RatesList = () => {
 
             {/* Scrollable List */}
             <div style={{ flex: 1, overflowY: 'auto', padding: '0 5px 10px 0', scrollbarWidth: 'thin' }}>
-                {loading && Object.keys(rates).length === 0 ? (
+                {loading && Object.keys(rates || {}).length === 0 ? (
                     <div style={{ padding: '20px', textAlign: 'center', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{t.loadingRates}</div>
                 ) : (
-                    majorCurrencies.map(symbol => {
-                        const baseRate = rates[symbol] ? (1 / rates[symbol]) : 0;
-                        const prevBaseRate = (stateRates.prevRates && stateRates.prevRates[symbol]) ? (1 / stateRates.prevRates[symbol]) : baseRate;
+                    (MAJOR_CURRENCIES || []).map(symbol => {
+                        const baseRate = getPriceInTry(symbol, rates);
+                        const prevBaseRate = getPriceInTry(symbol, stateRates.prevRates || {});
 
-                        const buyPrice = (baseRate * (1 - spread)).toFixed(4);
-                        const sellPrice = (baseRate * (1 + spread)).toFixed(4);
+                        const buyPrice = baseRate * (1 - TRADING_SPREAD);
+                        const sellPrice = baseRate * (1 + TRADING_SPREAD);
 
                         const isUp = baseRate > prevBaseRate;
                         const isDown = baseRate < prevBaseRate;
@@ -71,13 +71,13 @@ const RatesList = () => {
 
                                 <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
                                     <span key={`${symbol}-buy-${buyPrice}`} className={flashClass} style={{ fontSize: '0.95rem', fontWeight: '600', color: '#fff' }}>
-                                        {buyPrice}
+                                        {formatNumber(buyPrice, 4)}
                                     </span>
                                 </div>
 
                                 <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
                                     <span key={`${symbol}-sell-${sellPrice}`} className={flashClass} style={{ fontSize: '0.95rem', fontWeight: '700', color: 'var(--primary)' }}>
-                                        {sellPrice}
+                                        {formatNumber(sellPrice, 4)}
                                     </span>
                                 </div>
                             </div>

@@ -2,18 +2,19 @@ import React from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import { useSelector } from 'react-redux';
 import { translations } from '../../utils/translations';
+import { formatNumber } from '../../utils/format';
 
 const PortfolioChart = () => {
     const { assets } = useSelector((state) => state.portfolio);
     const { rates } = useSelector((state) => state.rates);
     const { lang } = useSelector((state) => state.ui);
-    const t = translations[lang];
+    const t = translations[lang] || translations.tr;
 
     // Calculate value of each asset in TRY
-    const data = assets.map(asset => {
+    const data = (assets || []).map(asset => {
         let valueInTRY = asset.amount;
         if (asset.symbol !== 'TRY') {
-            const rate = rates[asset.symbol] ? (1 / rates[asset.symbol]) : 0;
+            const rate = (rates && rates[asset.symbol]) ? (1 / rates[asset.symbol]) : 0;
             valueInTRY = asset.amount * rate;
         }
         return {
@@ -55,7 +56,8 @@ const PortfolioChart = () => {
                         formatter={(value, name, props) => {
                             const totalValue = data.reduce((acc, curr) => acc + curr.value, 0);
                             const percentage = ((value / totalValue) * 100).toFixed(1);
-                            return [`${value.toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US')} TRY (%${percentage})`, t.valueLabel];
+                            const label = lang === 'tr' ? `%${formatNumber(percentage, 1)}` : `${formatNumber(percentage, 1)}%`;
+                            return [`${formatNumber(value, 2)} TRY (${label})`, t.valueLabel];
                         }}
                     />
                     <Legend verticalAlign="bottom" height={36} />

@@ -1,14 +1,71 @@
-const API_URL = 'https://api.exchangerate-api.com/v4/latest/TRY';
+import { API_CONFIG } from '../constants/config';
+
+const { CURRENCY_API, CRYPTO_API, FALLBACK_API } = API_CONFIG;
+
+const robustParse = (val) => {
+    if (val === null || val === undefined) return 0;
+    if (typeof val === 'number') return val;
+    // Remove currency symbols, handle Turkish formatting (dot for thousands, comma for decimal)
+    const cleaned = val.toString().replace(/[^0-9,.-]/g, '').replace(/\./g, '').replace(',', '.');
+    const parsed = parseFloat(cleaned);
+    return isNaN(parsed) ? 0 : parsed;
+};
 
 export const fetchExchangeRates = async () => {
     try {
-        const response = await fetch(API_URL);
-        if (!response.ok) throw new Error('Failed to fetch rates');
-        const data = await response.json();
-        return data.rates;
+        const [currencyRes, cryptoRes] = await Promise.all([
+            fetch(CURRENCY_API).catch(() => null),
+            fetch(CRYPTO_API).catch(() => null)
+        ]);
+
+        let ratesInTry = {};
+
+        if (currencyRes && currencyRes.ok) {
+            const data = await currencyRes.json();
+            Object.entries(data).forEach(([symbol, info]) => {
+                // Skip non-rate metadata
+                if (info && typeof info === 'object' && info.Selling) {
+                    const price = robustParse(info.Selling);
+                    if (price > 0) {
+                        ratesInTry[symbol] = 1 / price;
+                    }
+                }
+            });
+        }
+
+        if (cryptoRes && cryptoRes.ok) {
+            const data = await cryptoRes.json();
+            if (data.Rates) {
+                Object.entries(data.Rates).forEach(([symbol, info]) => {
+                    if (info && typeof info === 'object' && info.Selling) {
+                        const price = robustParse(info.Selling);
+                        if (price > 0) {
+                            ratesInTry[symbol] = 1 / price;
+                        }
+                    }
+                });
+            }
+        }
+
+        // If Truncgil failed or returned nothing, use fallback
+        if (Object.keys(ratesInTry).length === 0) {
+            console.warn('Truncgil API failed, using fallback source');
+            const fallbackRes = await fetch(FALLBACK_API);
+            const fallbackData = await fallbackRes.json();
+            return fallbackData.rates;
+        }
+
+        return ratesInTry;
     } catch (error) {
         console.error('Error fetching exchange rates:', error);
-        throw error;
+        // Last ditch effort fallback if even the promise logic fails
+        try {
+            const fallbackRes = await fetch(FALLBACK_API);
+            const fallbackData = await fallbackRes.json();
+            return fallbackData.rates;
+        } catch (e) {
+            throw error;
+        }
     }
 };
 

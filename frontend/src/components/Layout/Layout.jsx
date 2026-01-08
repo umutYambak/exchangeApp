@@ -5,6 +5,7 @@ import { logout } from '../../store/slices/authSlice';
 import { setLanguage } from '../../store/slices/uiSlice';
 import { translations } from '../../utils/translations';
 import { deposit } from '../../store/slices/portfolioSlice';
+import { formatNumber, parseLocalizedNumber } from '../../utils/format';
 
 const Layout = ({ children }) => {
     const [showDeposit, setShowDeposit] = React.useState(false);
@@ -126,7 +127,7 @@ const Layout = ({ children }) => {
                                 <div style={{ width: '1px', height: '24px', background: 'rgba(255,255,255,0.1)' }}></div>
 
                                 <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
-                                    <span style={{ fontSize: '1.2rem', color: '#fff', fontWeight: '800' }}>{tryBalance.toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</span>
+                                    <span style={{ fontSize: '1.2rem', color: '#fff', fontWeight: '800' }}>{formatNumber(tryBalance)}</span>
                                     <span style={{ fontSize: '0.8rem', color: 'var(--primary)', fontWeight: '700' }}>TRY</span>
                                 </div>
                                 <button
@@ -176,31 +177,47 @@ const Layout = ({ children }) => {
                         <div style={{ marginBottom: '24px' }}>
                             <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '8px' }}>{t.amountLabel} (TRY)</label>
                             <input
-                                type="number"
-                                value={depositAmount}
-                                onChange={(e) => setDepositAmount(e.target.value)}
-                                placeholder="0.00"
+                                type="text"
+                                value={depositAmount ? parseFloat(depositAmount).toLocaleString('tr-TR') : ''}
+                                onChange={(e) => {
+                                    const val = e.target.value;
+                                    const parsed = parseLocalizedNumber(val);
+                                    if (val === '' || (!isNaN(parsed) && parsed >= 0)) {
+                                        setDepositAmount(val.replace(/\./g, '').replace(/,/g, '.'));
+                                    }
+                                }}
+                                placeholder="0"
                                 style={{
                                     width: '100%',
-                                    padding: '14px',
+                                    padding: '16px',
                                     borderRadius: '12px',
                                     background: 'rgba(15, 23, 42, 0.6)',
                                     border: '1px solid var(--glass-border)',
-                                    color: '#fff',
-                                    fontSize: '1.1rem',
-                                    outline: 'none'
+                                    fontSize: '1.5rem',
+                                    fontWeight: '800',
+                                    outline: 'none',
+                                    textAlign: 'center',
+                                    color: 'var(--primary)'
                                 }}
                             />
                         </div>
 
                         <div style={{ display: 'flex', gap: '12px' }}>
-                            <button onClick={() => setShowDeposit(false)} className="btn btn-secondary" style={{ flex: 1, justifyContent: 'center' }}>
+                            <button
+                                onClick={() => {
+                                    setShowDeposit(false);
+                                    setDepositAmount('');
+                                }}
+                                className="btn btn-secondary"
+                                style={{ flex: 1, justifyContent: 'center' }}
+                            >
                                 {t.cancel}
                             </button>
                             <button
                                 onClick={() => {
-                                    if (depositAmount > 0) {
-                                        dispatch(deposit({ userId: user.id, amount: depositAmount }));
+                                    const val = parseFloat(depositAmount);
+                                    if (val > 0) {
+                                        dispatch(deposit({ userId: user.id, amount: val }));
                                         setShowDeposit(false);
                                         setDepositAmount('');
                                     }

@@ -21,6 +21,18 @@ router.post('/init', async (req, res) => {
                 symbol: 'TRY',
                 amount: 10000,
             });
+
+            // IMPORTANT: Record the initial balance as a deposit transaction
+            // so it's not counted as profit in P/L calculations.
+            await pb.collection('transactions').create({
+                user: userId,
+                type: 'deposit',
+                amount: 10000,
+                symbol: 'TRY',
+                rate: 1,
+                total: 10000
+            });
+
             return res.json({ status: 'created', asset: record });
         } else {
             return res.json({ status: 'exists', asset: existing[0] });
@@ -38,7 +50,22 @@ router.post('/deposit', async (req, res) => {
         const { userId, amount } = req.body;
         const pb = getPb(req);
 
-        const existing = await pb.collection('assets').getFirstListItem(`user="${userId}" && symbol="TRY"`);
+        if (!userId || !amount || isNaN(amount)) {
+            return res.status(400).json({ message: 'Geçersiz kullanıcı ID veya miktar' });
+        }
+
+        let existing;
+        try {
+            existing = await pb.collection('assets').getFirstListItem(`user="${userId}" && symbol="TRY"`);
+        } catch (pbError) {
+            console.log('TRY asset not found for user, creating one...', userId);
+            // Fallback: create if not exists
+            existing = await pb.collection('assets').create({
+                user: userId,
+                symbol: 'TRY',
+                amount: 0
+            });
+        }
 
         const record = await pb.collection('assets').update(existing.id, {
             amount: parseFloat(existing.amount) + parseFloat(amount)
@@ -54,10 +81,11 @@ router.post('/deposit', async (req, res) => {
             total: parseFloat(amount)
         });
 
+        console.log(`✅ Success: ${amount} TRY deposited for user ${userId}`);
         res.json({ status: 'success', asset: record });
     } catch (error) {
-        console.error('Deposit error:', error);
-        res.status(500).json({ message: error.message });
+        console.error('❌ Deposit error:', error);
+        res.status(500).json({ message: error.message || 'Deposit failed' });
     }
 });
 

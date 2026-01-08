@@ -94,6 +94,22 @@ const portfolioSlice = createSlice({
                 } else {
                     state.assets.push(action.payload);
                 }
+            })
+            .addCase(deposit.pending, (state) => {
+                state.loading = true;
+            })
+            .addCase(deposit.fulfilled, (state, action) => {
+                state.loading = false;
+                const index = state.assets.findIndex(a => a.id === action.payload.id);
+                if (index !== -1) {
+                    state.assets[index] = action.payload;
+                } else {
+                    state.assets.push(action.payload);
+                }
+            })
+            .addCase(deposit.rejected, (state, action) => {
+                state.loading = false;
+                state.error = action.payload;
             });
     },
 });

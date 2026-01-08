@@ -7,6 +7,9 @@ import { translations } from '../utils/translations';
 import PortfolioChart from '../components/Portfolio/PortfolioChart';
 import TradingView from '../components/Trading/TradingView';
 import RatesList from '../components/Rates/RatesList';
+import { formatNumber } from '../utils/format';
+import { calculateGlobalStats, getPriceInTry, calculateAssetPerformance } from '../utils/finance';
+import { POLLING_INTERVAL } from '../constants/config';
 
 const Dashboard = () => {
     const dispatch = useDispatch();
@@ -16,7 +19,7 @@ const Dashboard = () => {
     const stateRates = useSelector((state) => state.rates);
     const { rates } = stateRates;
     const { lang } = useSelector((state) => state.ui);
-    const t = translations[lang];
+    const t = translations[lang] || translations.tr;
 
     useEffect(() => {
         if (user) {
@@ -27,44 +30,17 @@ const Dashboard = () => {
 
     useEffect(() => {
         dispatch(getRates());
-        const interval = setInterval(() => dispatch(getRates()), 5000);
+        const interval = setInterval(() => dispatch(getRates()), POLLING_INTERVAL);
         return () => clearInterval(interval);
     }, [dispatch]);
 
-    const calculateTotalNetWorth = () => {
-        return assets.reduce((total, asset) => {
-            const rate = rates[asset.symbol] ? (1 / rates[asset.symbol]) : 0;
-            return total + (asset.amount * (asset.symbol === 'TRY' ? 1 : rate));
-        }, 0);
-    };
-
-    const totalNetWorth = calculateTotalNetWorth();
-
-    const calculateStats = () => {
-        let totalPL = 0;
-        let activeAssetsCount = assets.filter(a => a.amount > 0.0001 && a.symbol !== 'TRY').length;
-
-        assets.forEach(asset => {
-            if (asset.symbol !== 'TRY') {
-                const rate = rates[asset.symbol] ? (1 / rates[asset.symbol]) : 0;
-                const currentPrice = rate;
-                const assetTxns = (history || []).filter(txn => txn.symbol === asset.symbol);
-                const totalSpent = assetTxns.filter(t => t.type === 'buy').reduce((sum, t) => sum + (parseFloat(t.total) || (parseFloat(t.amount) * parseFloat(t.rate)) || 0), 0);
-                const totalReceived = assetTxns.filter(t => t.type === 'sell').reduce((sum, t) => sum + (parseFloat(t.total) || (parseFloat(t.amount) * parseFloat(t.rate)) || 0), 0);
-                totalPL += (asset.amount * currentPrice) + totalReceived - totalSpent;
-            }
-        });
-
-        return { totalPL, activeAssetsCount };
-    };
-
-    const { totalPL, activeAssetsCount } = calculateStats();
+    const { totalValue: totalNetWorth, totalPL, activeAssetsCount } = calculateGlobalStats(assets || [], history || [], rates || {});
 
     return (
         <div className="container">
             <header style={{ marginBottom: '32px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '20px', flexWrap: 'wrap' }}>
                 <div>
-                    <h2 className="text-gradient" style={{ fontSize: '2rem', marginBottom: '8px' }}>{t.welcome}, {user?.username}</h2>
+                    <h2 className="text-gradient" style={{ fontSize: '2rem', marginBottom: '8px' }}>{t.welcome}, {user?.name || user?.username || user?.email?.split('@')[0]}</h2>
                     <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Piyasa hareketlerini ve portföy durumunuzu anlık takip edin.</p>
                 </div>
 
@@ -72,14 +48,14 @@ const Dashboard = () => {
                     <div className="glass" style={{ padding: '16px 24px', minWidth: '200px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                         <span style={{ fontSize: '0.75rem', fontWeight: '600', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>{t.totalBalance}</span>
                         <div style={{ fontSize: '1.4rem', fontWeight: '800', color: 'var(--primary)' }}>
-                            {totalNetWorth.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} <span style={{ fontSize: '0.8rem' }}>TRY</span>
+                            {formatNumber(totalNetWorth, 2)} <span style={{ fontSize: '0.8rem' }}>TRY</span>
                         </div>
                     </div>
 
                     <div className="glass" style={{ padding: '16px 24px', minWidth: '180px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                         <span style={{ fontSize: '0.75rem', fontWeight: '600', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>{t.profitLoss}</span>
                         <div style={{ fontSize: '1.4rem', fontWeight: '800', color: totalPL >= 0 ? 'var(--accent)' : 'var(--error)' }}>
-                            {totalPL >= 0 ? '+' : ''}{totalPL.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} <span style={{ fontSize: '0.8rem' }}>TRY</span>
+                            {totalPL >= 0 ? '+' : ''}{formatNumber(totalPL, 2)} <span style={{ fontSize: '0.8rem' }}>TRY</span>
                         </div>
                     </div>
 
@@ -110,43 +86,15 @@ const Dashboard = () => {
                     <div className="glass" style={{ padding: '24px' }}>
                         <h3 className="text-gradient" style={{ marginBottom: '20px' }}>{t.myAssets}</h3>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                            {assets
-                                .filter(asset => asset.amount > 0.0001)
+                            {(assets || [])
+                                .filter(asset => asset && asset.amount > 0.0001)
                                 .map(asset => {
-                                    const rate = rates[asset.symbol] ? (1 / rates[asset.symbol]) : 0;
-                                    const prevRate = (stateRates.prevRates && stateRates.prevRates[asset.symbol]) ? (1 / stateRates.prevRates[asset.symbol]) : rate;
-                                    const currentPrice = rate;
+                                    const currentPrice = getPriceInTry(asset.symbol, rates);
+                                    const prevPrice = getPriceInTry(asset.symbol, stateRates.prevRates || {});
                                     const currentTotalVal = asset.amount * currentPrice;
-                                    const flashClass = currentPrice > prevRate ? 'flash-up' : currentPrice < prevRate ? 'flash-down' : '';
+                                    const flashClass = currentPrice > prevPrice ? 'flash-up' : currentPrice < prevPrice ? 'flash-down' : '';
 
-                                    let avgCost = 0;
-                                    let profitLoss = 0;
-                                    let plPercentage = 0;
-
-                                    if (asset.symbol !== 'TRY') {
-                                        const assetTxns = (history || []).filter(txn => txn.symbol === asset.symbol);
-
-                                        const totalSpent = assetTxns
-                                            .filter(t => t.type === 'buy')
-                                            .reduce((sum, t) => sum + (parseFloat(t.total) || (parseFloat(t.amount) * parseFloat(t.rate)) || 0), 0);
-
-                                        const totalReceived = assetTxns
-                                            .filter(t => t.type === 'sell')
-                                            .reduce((sum, t) => sum + (parseFloat(t.total) || (parseFloat(t.amount) * parseFloat(t.rate)) || 0), 0);
-
-                                        const totalBoughtAmount = assetTxns
-                                            .filter(t => t.type === 'buy')
-                                            .reduce((sum, t) => sum + (parseFloat(t.amount) || 0), 0);
-
-                                        avgCost = totalBoughtAmount > 0 ? totalSpent / totalBoughtAmount : 0;
-
-                                        // Total P/L = (Current Amount * Current Price) + Total Sells - Total Buys
-                                        profitLoss = (asset.amount * currentPrice) + totalReceived - totalSpent;
-
-                                        // Use Total Spent as basis for percentage if it's there, otherwise use cost basis
-                                        const costBasis = asset.amount * avgCost;
-                                        plPercentage = costBasis > 0 ? (profitLoss / costBasis) * 100 : 0;
-                                    }
+                                    const { avgCost, profitLoss, plPercentage } = calculateAssetPerformance(asset, history, currentPrice);
 
                                     return (
                                         <div key={asset.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px', background: 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
@@ -156,9 +104,9 @@ const Dashboard = () => {
                                                     <div style={{ fontWeight: '600' }}>{asset.symbol}</div>
                                                     {asset.symbol !== 'TRY' && avgCost > 0 && (
                                                         <div style={{ fontSize: '0.65rem', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
-                                                            {t.avgCost}: {avgCost.toFixed(2)}
+                                                            {t.avgCost}: {formatNumber(avgCost, 2)}
                                                             <span style={{ margin: '0 4px' }}>|</span>
-                                                            <span key={`price-${currentPrice}`} className={flashClass}>{currentPrice.toFixed(2)}</span>
+                                                            <span key={`price-${currentPrice}`} className={flashClass}>{formatNumber(currentPrice, 2)}</span>
                                                         </div>
                                                     )}
                                                 </div>
@@ -171,7 +119,7 @@ const Dashboard = () => {
                                                         fontWeight: 'bold',
                                                         color: profitLoss >= 0 ? '#10b981' : '#f43f5e'
                                                     }}>
-                                                        {profitLoss >= 0 ? '+' : ''}{profitLoss.toFixed(2)} TRY
+                                                        {profitLoss >= 0 ? '+' : ''}{formatNumber(profitLoss, 2)} TRY
                                                     </div>
                                                     <div style={{
                                                         fontSize: '0.7rem',
@@ -179,17 +127,17 @@ const Dashboard = () => {
                                                         opacity: 1,
                                                         fontWeight: '600'
                                                     }}>
-                                                        {profitLoss >= 0 ? '+' : ''}{plPercentage.toFixed(2)}%
+                                                        {profitLoss >= 0 ? '+' : ''}{formatNumber(plPercentage, 2)}%
                                                     </div>
                                                 </div>
                                             )}
 
                                             <div style={{ textAlign: 'right', flex: '1' }}>
-                                                <div style={{ fontWeight: '700' }}>{asset.amount.toLocaleString('tr-TR', { minimumFractionDigits: asset.symbol === 'TRY' ? 2 : 4 })}</div>
+                                                <div style={{ fontWeight: '700' }}>{formatNumber(asset.amount, asset.symbol === 'TRY' ? 2 : 4)}</div>
                                                 <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
                                                     {asset.symbol !== 'TRY' ? (
                                                         <span key={`val-${currentTotalVal}`} className={flashClass}>
-                                                            {currentTotalVal.toFixed(2)} TRY
+                                                            {formatNumber(currentTotalVal, 2)} TRY
                                                         </span>
                                                     ) : t.cash}
                                                 </div>
@@ -211,24 +159,24 @@ const Dashboard = () => {
                             <span style={{ fontSize: '0.7rem', color: 'var(--primary)', cursor: 'pointer' }}>{t.all}</span>
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                            {history.slice(0, 4).map(txn => {
+                            {(history || []).slice(0, 4).map(txn => {
                                 const txnTotal = parseFloat(txn.total) || (parseFloat(txn.amount) * parseFloat(txn.rate)) || 0;
                                 return (
                                     <div key={txn.id} style={{ paddingBottom: '12px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                                            <span style={{ fontWeight: '600', fontSize: '0.85rem', color: txn.type === 'buy' ? 'var(--accent)' : 'var(--error)' }}>
-                                                {txn.type === 'buy' ? t.buy.toUpperCase() : t.sell.toUpperCase()} {txn.symbol}
+                                            <span style={{ fontWeight: '600', fontSize: '0.85rem', color: txn.type === 'buy' ? 'var(--accent)' : (txn.type === 'sell' ? 'var(--error)' : 'var(--primary)') }}>
+                                                {(txn.type === 'deposit' ? t.depositTitle : (txn.type === 'buy' ? t.buy : t.sell)).toUpperCase()} {txn.symbol}
                                             </span>
-                                            <span style={{ fontSize: '0.85rem', fontWeight: '700' }}>{txn.amount}</span>
+                                            <span style={{ fontSize: '0.85rem', fontWeight: '700' }}>{formatNumber(txn.amount, txn.symbol === 'TRY' ? 2 : 4)}</span>
                                         </div>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
                                             <span>{new Date(txn.created).toLocaleDateString(lang === 'tr' ? 'tr-TR' : 'en-US')}</span>
-                                            <span>{txnTotal.toFixed(2)} TRY</span>
+                                            <span>{formatNumber(txnTotal, 2)} TRY</span>
                                         </div>
                                     </div>
                                 );
                             })}
-                            {history.length === 0 && <p style={{ color: 'var(--text-secondary)', textAlign: 'center', fontSize: '0.8rem' }}>{t.noTransactions}</p>}
+                            {(history || []).length === 0 && <p style={{ color: 'var(--text-secondary)', textAlign: 'center', fontSize: '0.8rem' }}>{t.noTransactions}</p>}
                         </div>
                     </div>
                 </aside>
