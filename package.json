@@ -1,0 +1,13 @@
+{
+  "name": "exchange",
+  "version": "1.0.0",
+  "description": "Exchange application with PocketBase backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "pocketbase": ".\\pocketbase.exe serve"
+  },
+  "dependencies": {
+    "pocketbase": "^0.26.5"
+  }
+}
