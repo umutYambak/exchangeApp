@@ -4,8 +4,8 @@
   "description": "Exchange application with PocketBase backend",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "pocketbase": ".\\pocketbase.exe serve"
+    "start": "cd backend && npm start",
+    "pocketbase": "./pocketbase serve"
   },
   "dependencies": {
     "pocketbase": "^0.26.5"

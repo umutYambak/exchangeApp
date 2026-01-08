@@ -48,6 +48,22 @@ export const initializeBalance = createAsyncThunk(
     }
 );
 
+export const deposit = createAsyncThunk(
+    'portfolio/deposit',
+    async ({ userId, amount }, { dispatch, rejectWithValue }) => {
+        try {
+            const response = await api.post('/portfolio/deposit', { userId, amount });
+            dispatch(fetchAssets(userId));
+            // Also refresh transactions since we add a record there
+            const { fetchTransactions } = await import('./transactionsSlice');
+            dispatch(fetchTransactions(userId));
+            return response.data.asset;
+        } catch (error) {
+            return rejectWithValue(error.message);
+        }
+    }
+);
+
 const initialState = {
     assets: [],
     loading: false,

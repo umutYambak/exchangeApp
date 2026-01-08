@@ -12,16 +12,19 @@ const TradingView = () => {
     const [amount, setAmount] = useState('');
     const [loading, setLoading] = useState(false);
 
-    const { rates } = useSelector((state) => state.rates);
+    const { lang } = useSelector((state) => state.ui);
+    const stateRates = useSelector((state) => state.rates);
+    const { rates } = stateRates;
     const { user } = useSelector((state) => state.auth);
     const { assets } = useSelector((state) => state.portfolio);
-    const { lang } = useSelector((state) => state.ui);
     const dispatch = useDispatch();
 
     const t = translations[lang];
 
     const spread = 0.02; // %2 spread/commission
     const baseRate = rates[symbol] ? (1 / rates[symbol]) : 0;
+    const prevBaseRate = (stateRates.prevRates && stateRates.prevRates[symbol]) ? (1 / stateRates.prevRates[symbol]) : baseRate;
+    const flashClass = baseRate > prevBaseRate ? 'flash-up' : baseRate < prevBaseRate ? 'flash-down' : '';
 
     // Buying takes from TRY, Selling takes from the specific Crypto asset
     const availableBalance = type === 'buy'
@@ -159,11 +162,11 @@ const TradingView = () => {
                 <div style={{ background: 'rgba(255,255,255,0.03)', padding: '16px', borderRadius: '12px', marginBottom: '24px', border: '1px solid rgba(255,255,255,0.05)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
                         <span style={{ color: 'var(--text-secondary)' }}>{t.marketRate}</span>
-                        <span style={{ fontWeight: '500', fontSize: '0.9rem' }}>{baseRate.toFixed(4)} TRY</span>
+                        <span key={`market-${baseRate}`} className={flashClass} style={{ fontWeight: '500', fontSize: '0.9rem' }}>{baseRate.toFixed(4)} TRY</span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
                         <span style={{ color: 'var(--text-secondary)' }}>{type === 'buy' ? t.buy : t.sell} {t.actionRate}</span>
-                        <span style={{ fontWeight: '600', color: '#fff' }}>{currentRateDisplay} TRY</span>
+                        <span key={`action-${effectiveRate}`} className={flashClass} style={{ fontWeight: '600', color: '#fff' }}>{currentRateDisplay} TRY</span>
                     </div>
                     <div style={{ height: '1px', background: 'var(--glass-border)', margin: '8px 0' }}></div>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>

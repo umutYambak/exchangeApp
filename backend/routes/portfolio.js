@@ -32,4 +32,33 @@ router.post('/init', async (req, res) => {
     }
 });
 
+// Deposit Balance
+router.post('/deposit', async (req, res) => {
+    try {
+        const { userId, amount } = req.body;
+        const pb = getPb(req);
+
+        const existing = await pb.collection('assets').getFirstListItem(`user="${userId}" && symbol="TRY"`);
+
+        const record = await pb.collection('assets').update(existing.id, {
+            amount: parseFloat(existing.amount) + parseFloat(amount)
+        });
+
+        // Add to transactions history
+        await pb.collection('transactions').create({
+            user: userId,
+            type: 'deposit',
+            amount: parseFloat(amount),
+            symbol: 'TRY',
+            rate: 1,
+            total: parseFloat(amount)
+        });
+
+        res.json({ status: 'success', asset: record });
+    } catch (error) {
+        console.error('Deposit error:', error);
+        res.status(500).json({ message: error.message });
+    }
+});
+
 export default router;

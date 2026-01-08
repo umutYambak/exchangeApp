@@ -4,6 +4,8 @@ export const translations = {
         appName: 'EXCHANGEAPP',
         welcome: 'Hoş Geldin',
         totalNetWorth: 'Toplam Net Değer',
+        totalBalance: 'Portföy Değeri',
+        activeAssets: 'Aktif Varlık',
         wallet: 'Cüzdan',
         addBalance: 'Bakiye Ekle',
         logout: 'Çıkış',
@@ -30,7 +32,7 @@ export const translations = {
         buyBtn: 'AL',
         sellBtn: 'SAT',
         currencyPair: 'Döviz Çifti',
-        marketRate: 'Piayasa Kuru',
+        marketRate: 'Piyasa Kuru',
         actionRate: 'Kuru (Net)',
         totalAmount: 'Toplam Tutar',
         processing: 'İşlem Yapılıyor...',
@@ -46,6 +48,9 @@ export const translations = {
         assetValue: 'Değer',
         cash: 'Nakit',
         noAssets: 'Henüz varlığınız bulunmuyor.',
+        profitLoss: 'Kâr/Zarar',
+        avgCost: 'Ort. Maliyet',
+        change: 'Değişim',
 
         // Transactions
         recentTransactions: 'Son İşlemler',
@@ -62,13 +67,17 @@ export const translations = {
         alreadyHaveAccount: 'Zaten hesabınız var mı?',
         noAccount: 'Hesabınız yok mu?',
         loginBtn: 'Giriş Yap',
-        registerBtn: 'Kayıt Ol'
+        registerBtn: 'Kayıt Ol',
+        noData: 'Henüz veri bulunmuyor.',
+        valueLabel: 'Değer'
     },
     en: {
         // App / Navbar
         appName: 'EXCHANGEAPP',
         welcome: 'Welcome',
         totalNetWorth: 'Total Net Worth',
+        totalBalance: 'Portfolio Value',
+        activeAssets: 'Active Assets',
         wallet: 'Wallet',
         addBalance: 'Add Balance',
         logout: 'Logout',
@@ -111,6 +120,9 @@ export const translations = {
         assetValue: 'Value',
         cash: 'Cash',
         noAssets: 'No assets found yet.',
+        profitLoss: 'P/L',
+        avgCost: 'Avg. Cost',
+        change: 'Change',
 
         // Transactions
         recentTransactions: 'Recent Transactions',
@@ -127,6 +139,8 @@ export const translations = {
         alreadyHaveAccount: 'Already have an account?',
         noAccount: 'Don\'t have an account?',
         loginBtn: 'Login',
-        registerBtn: 'Register'
+        registerBtn: 'Register',
+        noData: 'No data found yet.',
+        valueLabel: 'Value'
     }
 };

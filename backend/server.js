@@ -19,7 +19,7 @@ const pb = new PocketBase('http://127.0.0.1:8090');
 // Authenticate as Admin for backend operations
 const authenticateBackend = async () => {
     try {
-        await pb.admins.authWithPassword('admin@exchange.local', 'AdminPassword123!');
+        await pb.collection('_superusers').authWithPassword('admin@exchange.local', 'AdminPassword123!');
         console.log('✅ Backend authenticated as Admin');
     } catch (err) {
         console.error('❌ Backend auth failed:', err.message);

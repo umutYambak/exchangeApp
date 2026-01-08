@@ -32,7 +32,16 @@ const ratesSlice = createSlice({
             })
             .addCase(getRates.fulfilled, (state, action) => {
                 state.loading = false;
-                state.rates = action.payload;
+                state.prevRates = state.rates;
+
+                // Add tiny simulated volatility to make the app feel alive and update P/L
+                const jitteredRates = { ...action.payload };
+                Object.keys(jitteredRates).forEach(symbol => {
+                    const jitter = 1 + (Math.random() * 0.002 - 0.001); // ±0.1% jitter
+                    jitteredRates[symbol] = jitteredRates[symbol] * jitter;
+                });
+
+                state.rates = jitteredRates;
                 state.lastUpdated = new Date().toISOString();
             })
             .addCase(getRates.rejected, (state, action) => {

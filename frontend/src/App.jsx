@@ -47,7 +47,7 @@ const App = () => {
     dispatch(getRates());
     const interval = setInterval(() => {
       dispatch(getRates());
-    }, 30000);
+    }, 5000);
     return () => clearInterval(interval);
   }, [dispatch]);
 
