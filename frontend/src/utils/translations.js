@@ -26,6 +26,10 @@ export const translations = {
         baseCurrency: 'Baz Para Birimi',
         loadingRates: 'Veriler alınıyor...',
         history: 'Geçmişi',
+        currencies: 'Dövizler',
+        crypto: 'Kripto',
+        commodities: 'Emtia',
+        available: 'Mevcut',
 
         // Trading View
         quickAction: 'Hızlı İşlem',
@@ -110,6 +114,10 @@ export const translations = {
         baseCurrency: 'Base Currency',
         loadingRates: 'Fetching data...',
         history: 'History',
+        currencies: 'Currencies',
+        crypto: 'Crypto',
+        commodities: 'Commodities',
+        available: 'Available',
 
         // Trading View
         quickAction: 'Quick Trade',

@@ -7,7 +7,7 @@ import { fetchTransactions } from '../../store/slices/transactionsSlice';
 import { translations } from '../../utils/translations';
 import { formatNumber, parseLocalizedNumber } from '../../utils/format';
 import { getPriceInTry } from '../../utils/finance';
-import { MAJOR_CURRENCIES, TRADING_SPREAD } from '../../constants/config';
+import { MAJOR_CURRENCIES, COMMODITIES, TRADING_SPREAD } from '../../constants/config';
 
 const TradingView = () => {
     const [type, setType] = useState('buy');
@@ -113,9 +113,35 @@ const TradingView = () => {
                 <div className="input-group">
                     <label>{t.currencyPair}</label>
                     <select value={symbol} onChange={(e) => setSymbol(e.target.value)} style={{ cursor: 'pointer' }}>
-                        {(MAJOR_CURRENCIES || []).map(c => (
-                            <option key={c} value={c}>{c} / TRY</option>
-                        ))}
+                        <optgroup label={`💱 ${t.currencies}`}>
+                            {['USD', 'EUR', 'GBP', 'CHF', 'JPY', 'CAD', 'AUD', 'CNY', 'RUB'].map(c => (
+                                <option key={c} value={c}>{c} / TRY</option>
+                            ))}
+                        </optgroup>
+                        <optgroup label={`₿ ${t.crypto}`}>
+                            {['BTC', 'ETH'].map(c => (
+                                <option key={c} value={c}>{c} / TRY</option>
+                            ))}
+                        </optgroup>
+                        <optgroup label={`🏆 ${t.commodities}`}>
+                            {(COMMODITIES || []).map(c => {
+                                const commodityNames = {
+                                    'XAU': lang === 'tr' ? 'Altın' : 'Gold',
+                                    'XAG': lang === 'tr' ? 'Gümüş' : 'Silver',
+                                    'XPT': lang === 'tr' ? 'Platin' : 'Platinum',
+                                    'XPD': lang === 'tr' ? 'Paladyum' : 'Palladium',
+                                    'BRENT': lang === 'tr' ? 'Brent Petrol' : 'Brent Crude',
+                                    'WTI': lang === 'tr' ? 'WTI Petrol' : 'WTI Crude',
+                                    'NG': lang === 'tr' ? 'Doğal Gaz' : 'Natural Gas',
+                                    'COPPER': lang === 'tr' ? 'Bakır' : 'Copper',
+                                    'WHEAT': lang === 'tr' ? 'Buğday' : 'Wheat',
+                                    'CORN': lang === 'tr' ? 'Mısır' : 'Corn'
+                                };
+                                return (
+                                    <option key={c} value={c}>{c} ({commodityNames[c]}) / TRY</option>
+                                );
+                            })}
+                        </optgroup>
                     </select>
                 </div>
 

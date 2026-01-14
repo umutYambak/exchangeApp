@@ -4,7 +4,7 @@ import { getRates } from '../../store/slices/ratesSlice';
 import { translations } from '../../utils/translations';
 import { formatNumber } from '../../utils/format';
 import { getPriceInTry } from '../../utils/finance';
-import { MAJOR_CURRENCIES, TRADING_SPREAD } from '../../constants/config';
+import { MAJOR_CURRENCIES, COMMODITIES, TRADING_SPREAD } from '../../constants/config';
 
 const RatesList = () => {
     const dispatch = useDispatch();
@@ -31,10 +31,10 @@ const RatesList = () => {
             </div>
 
             {/* Table Header */}
-            <div style={{ display: 'grid', gridTemplateColumns: '80px 1fr 1fr', padding: '10px 20px', background: 'rgba(255,255,255,0.02)', fontSize: '0.7rem', fontWeight: '700', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '70px 1.2fr 1.2fr', padding: '10px 16px', background: 'rgba(255,255,255,0.02)', fontSize: '0.7rem', fontWeight: '700', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                 <span>{t.symbol}</span>
-                <span style={{ textAlign: 'right' }}>{t.buy}</span>
-                <span style={{ textAlign: 'right' }}>{t.sell}</span>
+                <span style={{ textAlign: 'right', paddingRight: '8px' }}>{t.buy}</span>
+                <span style={{ textAlign: 'right', paddingRight: '8px' }}>{t.sell}</span>
             </div>
 
             {/* Scrollable List */}
@@ -42,47 +42,160 @@ const RatesList = () => {
                 {loading && Object.keys(rates || {}).length === 0 ? (
                     <div style={{ padding: '20px', textAlign: 'center', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{t.loadingRates}</div>
                 ) : (
-                    (MAJOR_CURRENCIES || []).map(symbol => {
-                        const baseRate = getPriceInTry(symbol, rates);
-                        const prevBaseRate = getPriceInTry(symbol, stateRates.prevRates || {});
+                    <>
+                        {/* Currencies Section */}
+                        <div style={{ padding: '12px 20px 8px', fontSize: '0.7rem', fontWeight: '700', color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                            💱 {t.currencies}
+                        </div>
+                        {['USD', 'EUR', 'GBP', 'CHF', 'JPY', 'CAD', 'AUD', 'CNY', 'RUB'].map(symbol => {
+                            const baseRate = getPriceInTry(symbol, rates);
+                            const prevBaseRate = getPriceInTry(symbol, stateRates.prevRates || {});
+                            const buyPrice = baseRate * (1 - TRADING_SPREAD);
+                            const sellPrice = baseRate * (1 + TRADING_SPREAD);
+                            const isUp = baseRate > prevBaseRate;
+                            const isDown = baseRate < prevBaseRate;
+                            const flashClass = isUp ? 'flash-up' : isDown ? 'flash-down' : '';
 
-                        const buyPrice = baseRate * (1 - TRADING_SPREAD);
-                        const sellPrice = baseRate * (1 + TRADING_SPREAD);
+                            // Dynamic font size based on price magnitude
+                            const priceStr = formatNumber(buyPrice, 4);
+                            const fontSize = priceStr.length > 10 ? '0.8rem' : priceStr.length > 8 ? '0.85rem' : '0.9rem';
 
-                        const isUp = baseRate > prevBaseRate;
-                        const isDown = baseRate < prevBaseRate;
-                        const flashClass = isUp ? 'flash-up' : isDown ? 'flash-down' : '';
-
-                        return (
-                            <div key={symbol} style={{
-                                display: 'grid',
-                                gridTemplateColumns: '80px 1fr 1fr',
-                                padding: '14px 20px',
-                                borderBottom: '1px solid rgba(255,255,255,0.03)',
-                                transition: 'background 0.2s ease',
-                                cursor: 'default'
-                            }}
-                                onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.02)'}
-                                onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
-                            >
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                    <span style={{ fontWeight: '700', fontSize: '0.9rem' }}>{symbol}</span>
+                            return (
+                                <div key={symbol} style={{
+                                    display: 'grid',
+                                    gridTemplateColumns: '70px 1.2fr 1.2fr',
+                                    padding: '12px 16px',
+                                    borderBottom: '1px solid rgba(255,255,255,0.03)',
+                                    transition: 'background 0.2s ease',
+                                    cursor: 'default'
+                                }}
+                                    onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.02)'}
+                                    onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                                >
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                        <span style={{ fontWeight: '700', fontSize: '0.85rem' }}>{symbol}</span>
+                                    </div>
+                                    <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingRight: '8px' }}>
+                                        <span key={`${symbol}-buy-${buyPrice}`} className={flashClass} style={{ fontSize, fontWeight: '600', color: '#fff', whiteSpace: 'nowrap' }}>
+                                            {formatNumber(buyPrice, 4)}
+                                        </span>
+                                    </div>
+                                    <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingRight: '8px' }}>
+                                        <span key={`${symbol}-sell-${sellPrice}`} className={flashClass} style={{ fontSize, fontWeight: '700', color: 'var(--primary)', whiteSpace: 'nowrap' }}>
+                                            {formatNumber(sellPrice, 4)}
+                                        </span>
+                                    </div>
                                 </div>
+                            );
+                        })}
 
-                                <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                                    <span key={`${symbol}-buy-${buyPrice}`} className={flashClass} style={{ fontSize: '0.95rem', fontWeight: '600', color: '#fff' }}>
-                                        {formatNumber(buyPrice, 4)}
-                                    </span>
-                                </div>
+                        {/* Crypto Section */}
+                        <div style={{ padding: '12px 20px 8px', fontSize: '0.7rem', fontWeight: '700', color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '8px' }}>
+                            ₿ {t.crypto}
+                        </div>
+                        {['BTC', 'ETH'].map(symbol => {
+                            const baseRate = getPriceInTry(symbol, rates);
+                            const prevBaseRate = getPriceInTry(symbol, stateRates.prevRates || {});
+                            const buyPrice = baseRate * (1 - TRADING_SPREAD);
+                            const sellPrice = baseRate * (1 + TRADING_SPREAD);
+                            const isUp = baseRate > prevBaseRate;
+                            const isDown = baseRate < prevBaseRate;
+                            const flashClass = isUp ? 'flash-up' : isDown ? 'flash-down' : '';
 
-                                <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                                    <span key={`${symbol}-sell-${sellPrice}`} className={flashClass} style={{ fontSize: '0.95rem', fontWeight: '700', color: 'var(--primary)' }}>
-                                        {formatNumber(sellPrice, 4)}
-                                    </span>
+                            // Dynamic font size based on price magnitude
+                            const priceStr = formatNumber(buyPrice, 4);
+                            const fontSize = priceStr.length > 10 ? '0.8rem' : priceStr.length > 8 ? '0.85rem' : '0.9rem';
+
+                            return (
+                                <div key={symbol} style={{
+                                    display: 'grid',
+                                    gridTemplateColumns: '70px 1.2fr 1.2fr',
+                                    padding: '12px 16px',
+                                    borderBottom: '1px solid rgba(255,255,255,0.03)',
+                                    transition: 'background 0.2s ease',
+                                    cursor: 'default'
+                                }}
+                                    onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.02)'}
+                                    onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                                >
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                        <span style={{ fontWeight: '700', fontSize: '0.85rem' }}>{symbol}</span>
+                                    </div>
+                                    <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingRight: '8px' }}>
+                                        <span key={`${symbol}-buy-${buyPrice}`} className={flashClass} style={{ fontSize, fontWeight: '600', color: '#fff', whiteSpace: 'nowrap' }}>
+                                            {formatNumber(buyPrice, 4)}
+                                        </span>
+                                    </div>
+                                    <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingRight: '8px' }}>
+                                        <span key={`${symbol}-sell-${sellPrice}`} className={flashClass} style={{ fontSize, fontWeight: '700', color: 'var(--primary)', whiteSpace: 'nowrap' }}>
+                                            {formatNumber(sellPrice, 4)}
+                                        </span>
+                                    </div>
                                 </div>
-                            </div>
-                        );
-                    })
+                            );
+                        })}
+
+                        {/* Commodities Section */}
+                        <div style={{ padding: '12px 20px 8px', fontSize: '0.7rem', fontWeight: '700', color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: '8px' }}>
+                            🏆 {t.commodities}
+                        </div>
+                        {(COMMODITIES || []).map(symbol => {
+                            const baseRate = getPriceInTry(symbol, rates);
+                            const prevBaseRate = getPriceInTry(symbol, stateRates.prevRates || {});
+                            const buyPrice = baseRate * (1 - TRADING_SPREAD);
+                            const sellPrice = baseRate * (1 + TRADING_SPREAD);
+                            const isUp = baseRate > prevBaseRate;
+                            const isDown = baseRate < prevBaseRate;
+                            const flashClass = isUp ? 'flash-up' : isDown ? 'flash-down' : '';
+
+                            // Commodity display names with descriptions
+                            const commodityNames = {
+                                'XAU': { name: lang === 'tr' ? 'Altın' : 'Gold', desc: 'Troy Ons' },
+                                'XAG': { name: lang === 'tr' ? 'Gümüş' : 'Silver', desc: 'Troy Ons' },
+                                'XPT': { name: lang === 'tr' ? 'Platin' : 'Platinum', desc: 'Troy Ons' },
+                                'XPD': { name: lang === 'tr' ? 'Paladyum' : 'Palladium', desc: 'Troy Ons' },
+                                'BRENT': { name: lang === 'tr' ? 'Brent Petrol' : 'Brent Crude', desc: lang === 'tr' ? 'Varil' : 'Barrel' },
+                                'WTI': { name: lang === 'tr' ? 'WTI Petrol' : 'WTI Crude', desc: lang === 'tr' ? 'Varil' : 'Barrel' },
+                                'NG': { name: lang === 'tr' ? 'Doğal Gaz' : 'Natural Gas', desc: 'MMBtu' },
+                                'COPPER': { name: lang === 'tr' ? 'Bakır' : 'Copper', desc: lang === 'tr' ? 'Pound' : 'Pound' },
+                                'WHEAT': { name: lang === 'tr' ? 'Buğday' : 'Wheat', desc: 'Bushel' },
+                                'CORN': { name: lang === 'tr' ? 'Mısır' : 'Corn', desc: 'Bushel' }
+                            };
+
+                            // Dynamic font size based on price magnitude
+                            const priceStr = formatNumber(buyPrice, 4);
+                            const fontSize = priceStr.length > 10 ? '0.8rem' : priceStr.length > 8 ? '0.85rem' : '0.9rem';
+
+                            return (
+                                <div key={symbol} style={{
+                                    display: 'grid',
+                                    gridTemplateColumns: '70px 1.2fr 1.2fr',
+                                    padding: '12px 16px',
+                                    borderBottom: '1px solid rgba(255,255,255,0.03)',
+                                    transition: 'background 0.2s ease',
+                                    cursor: 'default'
+                                }}
+                                    onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.02)'}
+                                    onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                                >
+                                    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                                        <span style={{ fontWeight: '700', fontSize: '0.8rem' }}>{symbol}</span>
+                                        <span style={{ fontSize: '0.6rem', color: 'var(--text-secondary)' }}>{commodityNames[symbol]?.name}</span>
+                                    </div>
+                                    <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingRight: '8px' }}>
+                                        <span key={`${symbol}-buy-${buyPrice}`} className={flashClass} style={{ fontSize, fontWeight: '600', color: '#fff', whiteSpace: 'nowrap' }}>
+                                            {formatNumber(buyPrice, 4)}
+                                        </span>
+                                    </div>
+                                    <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingRight: '8px' }}>
+                                        <span key={`${symbol}-sell-${sellPrice}`} className={flashClass} style={{ fontSize, fontWeight: '700', color: 'var(--primary)', whiteSpace: 'nowrap' }}>
+                                            {formatNumber(sellPrice, 4)}
+                                        </span>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </>
                 )}
             </div>
 

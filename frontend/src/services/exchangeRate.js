@@ -1,4 +1,5 @@
 import { API_CONFIG } from '../constants/config';
+import { fetchCommodityRatesEnhanced } from './commodityRate';
 
 const { CURRENCY_API, CRYPTO_API, FALLBACK_API } = API_CONFIG;
 
@@ -53,6 +54,18 @@ export const fetchExchangeRates = async () => {
             const fallbackRes = await fetch(FALLBACK_API);
             const fallbackData = await fallbackRes.json();
             return fallbackData.rates;
+        }
+
+        // Fetch commodity rates
+        try {
+            // Get USD/TRY rate for accurate commodity conversions
+            const usdRate = ratesInTry.USD ? (1 / ratesInTry.USD) : 34;
+            const commodityRates = await fetchCommodityRatesEnhanced(usdRate);
+
+            // Merge commodity rates with currency/crypto rates
+            Object.assign(ratesInTry, commodityRates);
+        } catch (error) {
+            console.warn('Commodity rates fetch failed:', error);
         }
 
         return ratesInTry;
